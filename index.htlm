@@ -546,7 +546,7 @@
   <script>
 const DEFAULT_GAS_URL = "https://script.google.com/macros/s/DÁN_MÃ_TRIỂN_KHAI_CỦA_BẠN_VÀO_ĐÂY/exec";
 // OAuth Client ID công khai của ứng dụng web; thay bằng Client ID tạo trong Google Cloud Console.
-const GOOGLE_OAUTH_CLIENT_ID = "DAN_OAUTH_WEB_CLIENT_ID.apps.googleusercontent.com";
+const GOOGLE_OAUTH_CLIENT_ID = "473207823183-mtc79n2vme0a0ocg3k865ohbn8bigltm.apps.googleusercontent.com";
 let GOOGLE_ID_TOKEN = "";
 let GOOGLE_USER_EMAIL = "";
 
