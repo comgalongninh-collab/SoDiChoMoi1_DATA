@@ -923,53 +923,40 @@ function findSellerForItem(itemName, explicitSeller) {
 
 async function submitAIAndGetDraft(payload, onStep = null) {
   requireValidGoogleSession_();
-
   const requestId = (window.crypto && crypto.randomUUID)
     ? crypto.randomUUID()
     : "REQ_" + Date.now() + "_" + Math.random().toString(36).slice(2);
-
-  let postError = null;
-
-  if (onStep) {
-    onStep("Bước 2/3: Đang gửi dữ liệu lên Apps Script & chờ Gemini AI đọc...");
-  }
-
-  // POST có thể báo Failed to fetch dù Apps Script đã nhận và xử lý yêu cầu.
-  // Vì vậy, với lỗi mạng/timeout, tiếp tục dò AI_Drafts bằng requestId.
+  const fullPayload = { ...payload, requestId };
+  if (onStep) onStep("Bước 2/3: Đang gửi dữ liệu lên Apps Script & chờ Gemini AI đọc (tối đa 50s)...");
+  let postSucceeded = false;
   try {
     const postRes = await postToGas(
-      { ...payload, requestId },
+      fullPayload,
       { timeoutMs: 50000, allowNoCorsFallback: false }
     );
-
+    postSucceeded = true;
     if (postRes && postRes.status === "success" && postRes.draft) {
       return postRes.draft;
     }
-
-    if (postRes && postRes.status === "error") {
-      postError = new Error(postRes.message || "Google Apps Script báo lỗi.");
-    }
-  } catch (err) {
-    postError = err instanceof Error ? err : new Error(String(err));
-
-    // Lỗi xác thực/cấu hình không thể khắc phục bằng cách dò kết quả.
-    const message = postError.message || "";
-    if (/phiên google chưa đăng nhập|đăng nhập google đã hết hạn|chưa cấu hình url|không hợp lệ|hết hạn.*đăng nhập/i.test(message)) {
-      throw postError;
-    }
+  } catch (postErr) {
+    const isNetworkDrop = /Failed to fetch|NetworkError|Hết thời gian chờ/i.test(postErr.message || "");
+    if (!isNetworkDrop) throw postErr;
+    if (onStep) onStep("Bước 2/3: Kết nối POST bị ngắt, đang thử gửi dự phòng & kiểm tra AI_Drafts...");
+    try {
+      await fetch(GAS_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ ...fullPayload, id_token: GOOGLE_ID_TOKEN })
+      });
+    } catch (_) {}
   }
-
-  if (onStep) {
-    onStep("Bước 2/3: Đang kiểm tra kết quả trên Google Sheets...");
-  }
-
-  let consecutiveNetworkErrors = 0;
-  const maxAttempts = 30;
-
+  if (onStep) onStep("Bước 2/3: Đang lấy kết quả phân tích từ Google Sheets...");
+  let networkErrors = 0;
+  const maxAttempts = postSucceeded ? 10 : 12;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    await new Promise(resolve => setTimeout(resolve, 1500));
     requireValidGoogleSession_();
-
     let data;
     try {
       data = await getGasJsonp({
@@ -977,53 +964,29 @@ async function submitAIAndGetDraft(payload, onStep = null) {
         requestId,
         id_token: GOOGLE_ID_TOKEN
       });
-      consecutiveNetworkErrors = 0;
+      networkErrors = 0;
     } catch (err) {
-      consecutiveNetworkErrors++;
-      if (consecutiveNetworkErrors >= 5) {
-        throw new Error(
-          "Không đọc được kết quả AI từ Apps Script sau nhiều lần thử: " +
-          (err.message || err)
-        );
+      networkErrors++;
+      if (networkErrors >= 3) {
+        break;
       }
       continue;
     }
-
-    if (data && data.status === "error") {
+    if (data.status === "error") {
       const message = data.message || "Lỗi máy chủ khi lấy kết quả AI.";
       if (/hết hạn|không hợp lệ|đăng nhập google/i.test(message)) {
-        saveGoogleSession_("", "");
-        showGoogleSignInAgain_();
+        saveGoogleSession_("", ""); showGoogleSignInAgain_();
       }
       throw new Error(message);
     }
-
-    const draft = data && data.draft;
-    if (draft && draft.requestId === requestId) {
-      if (draft.status === "error") {
-        throw new Error(draft.errorMessage || "Apps Script không xử lý được yêu cầu AI.");
-      }
-      if (draft.status === "success") {
-        return draft;
-      }
-    }
-
-    if (onStep && attempt > 0 && attempt % 5 === 0) {
-      onStep("Bước 2/3: Google đang xử lý ảnh/ghi chú, tiếp tục chờ kết quả...");
+    if (data.draft && data.draft.requestId === requestId) {
+      if (data.draft.status === "error") throw new Error(data.draft.errorMessage || "Apps Script không xử lý được yêu cầu AI.");
+      if (data.draft.status === "success") return data.draft;
     }
   }
-
-  if (postError) {
-    throw new Error(
-      "Không tìm thấy kết quả AI trong Google Sheets. Lỗi gửi ban đầu: " +
-      postError.message +
-      ". Hãy kiểm tra Apps Script > Executions và trang tính AI_Drafts."
-    );
-  }
-
   throw new Error(
-    "Không nhận được phản hồi từ AI sau khoảng 60 giây. " +
-    "Hãy mở Apps Script > Executions và trang tính AI_Drafts để kiểm tra."
+    "Không nhận được phản hồi POST từ Apps Script (Failed to fetch). " +
+    "Hãy kiểm tra: (1) Web App đã Deploy quyền 'Anyone' chưa, (2) Mở Apps Script > Executions xem doPost có chạy không, hoặc (3) Thử ảnh nhỏ hơn."
   );
 }
 
@@ -1204,7 +1167,7 @@ async function imageFileToJpegBase64(file) {
     image.onerror = () => reject(new Error("Ảnh không hợp lệ hoặc định dạng không được hỗ trợ."));
     image.src = dataUrl;
   });
-  const maxSide = 1400;
+  const maxSide = 1024;
   const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
@@ -1212,7 +1175,7 @@ async function imageFileToJpegBase64(file) {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Trình duyệt không hỗ trợ xử lý ảnh.");
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  const jpeg = canvas.toDataURL("image/jpeg", 0.8);
+  const jpeg = canvas.toDataURL("image/jpeg", 0.72);
   return { base64: jpeg.substring(jpeg.indexOf(",") + 1), mimeType: "image/jpeg" };
 }
 
