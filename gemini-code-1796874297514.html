@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sổ Đi Chợ & Bảng Kê 02/TNDN - Thông tư 20/2026/TT-BTC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f3f6f4; padding-bottom: 85px; }
+    .bg-primary { background-color: #166534; }
+    .bg-primary-dark { background-color: #14532d; }
+    .text-primary { color: #166534; }
+    .border-primary { border-color: #166534; }
+    
+    @media print {
+      body { background: #fff; padding: 0; margin: 0; }
+      .no-print { display: none !important; }
+      .print-container { box-shadow: none !important; border: none !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      table { page-break-inside: auto; border-collapse: collapse; width: 100%; font-size: 11px; }
+      tr { page-break-inside: avoid; page-break-after: auto; }
+      th, td { border: 1px solid #000 !important; color: #000 !important; padding: 4px 6px !important; }
+      .dark-header-box { background: #fff !important; color: #000 !important; border: none !important; padding: 0 0 10px 0 !important; }
+      .dark-header-box * { color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER BAR -->
+  <header class="bg-primary text-white sticky top-0 z-40 shadow-md no-print">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-amber-300 text-lg">
+          <i class="fa-solid fa-bowl-rice"></i>
+        </div>
+        <div>
+          <input id="headerStoreName" type="text" placeholder="Nhập tên quán (có thể để trống)..." 
+                 onchange="updateStoreName(this.value)"
+                 class="bg-transparent font-bold text-base md:text-lg tracking-wide text-white placeholder-emerald-200/70 focus:outline-none focus:bg-white/10 rounded px-1 -ml-1 w-48 md:w-64" />
+          <div class="flex items-center gap-1.5 text-xs">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+            <span id="syncStatus" class="text-emerald-100">Đang kết nối Google Sheets...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4 ml-auto">
+        <div class="hidden sm:block text-right text-xs">
+          <div id="userEmailDisplay" class="font-medium text-emerald-100">comgalongninh@gmail.com</div>
+          <button onclick="switchTab('settings')" class="underline text-emerald-200 hover:text-white">Cấu hình kết nối</button>
+        </div>
+        <div class="flex items-center bg-primary-dark rounded-full px-2 py-1 border border-emerald-600/50">
+          <button onclick="changeDate(-1)" class="p-1.5 hover:text-amber-300"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+          <input id="currentDateInput" type="date" onchange="onDateChange()" 
+                 class="bg-transparent text-white text-xs md:text-sm font-semibold px-2 focus:outline-none [color-scheme:dark]" />
+          <button onclick="changeDate(1)" class="p-1.5 hover:text-amber-300"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-5xl mx-auto px-3 md:px-4 pt-4">
+
+    <!-- TAB 1: ĐI CHỢ -->
+    <section id="tab-market" class="tab-section space-y-4">
+      <div class="bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-gray-100">
+        <div class="flex justify-between items-start mb-4">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-gray-400">Tổng tiền đi chợ ngày</div>
+            <div id="dayTotalAmount" class="text-3xl font-extrabold text-primary mt-1">0 đ</div>
+          </div>
+          <div class="text-right text-sm space-y-1">
+            <div>Đã trả: <span id="dayPaidAmount" class="font-bold text-emerald-600">0 đ</span></div>
+            <div>Ghi nợ: <span id="dayDebtAmount" class="font-bold text-rose-600">0 đ</span></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="openItemModal()" class="bg-primary hover:bg-primary-dark text-white font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition shadow-sm">
+            <i class="fa-solid fa-circle-plus"></i> Nhập món mới
+          </button>
+          <button onclick="switchTab('notes')" class="bg-amber-500 hover:bg-amber-600 text-white font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition shadow-sm">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Dán ghi chú
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-gray-800 flex items-center gap-2">
+            <i class="fa-solid fa-bolt text-amber-500"></i> Chọn nhanh nguyên liệu mẫu
+          </h3>
+          <button onclick="openQuickSampleModal()" class="text-xs font-semibold text-primary bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg transition">
+            + Thêm / Sửa mẫu
+          </button>
+        </div>
+        <div class="relative mb-3">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-gray-400 text-sm"></i>
+          <input id="sampleSearchInput" type="text" oninput="renderQuickSamples()" placeholder="Tìm nhanh nguyên liệu mẫu..." 
+                 class="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary" />
+        </div>
+        <div id="quickSamplesList" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-gray-800">Phiếu nhập theo Mối hàng (<span id="vendorGroupCount">0</span>)</h3>
+          <button onclick="syncWithBackend()" class="text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-rotate"></i> Đồng bộ Sheet
+          </button>
+        </div>
+        <div id="dailyVendorGroups" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GHI CHÚ AI -->
+    <section id="tab-notes" class="tab-section hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-gray-100 space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+              <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i> Nhập hàng từ Ghi chú
+            </h2>
+            <p class="text-xs text-gray-500 mt-0.5">Dán tin nhắn đi chợ hoặc chụp/tải ảnh hóa đơn lưu lên Drive. Tự tách số lượng, đơn vị và tiền tệ.</p>
+          </div>
+          <button onclick="fillSampleNote()" class="shrink-0 text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg">
+            Dán mẫu thử
+          </button>
+        </div>
+
+        <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-camera text-sky-600"></i> Chụp / Tải ảnh hóa đơn lưu Google Drive (theo ngày)
+            </span>
+            <div class="flex items-center gap-2">
+              <select id="imageAssignVendor" class="text-xs bg-white border border-sky-200 rounded-lg px-2 py-1.5 text-gray-700 focus:outline-none">
+                <option value="">Gắn cho các món ngày này</option>
+              </select>
+              <label class="cursor-pointer bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1">
+                <i class="fa-solid fa-camera"></i> Chụp ảnh
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelect(event)" />
+              </label>
+              <label class="cursor-pointer bg-white hover:bg-sky-50 text-sky-700 border border-sky-300 text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1">
+                <i class="fa-solid fa-image"></i> Tải ảnh
+                <input type="file" accept="image/*" class="hidden" onchange="handleImageSelect(event)" />
+              </label>
+            </div>
+          </div>
+          <div id="imageStatusText" class="text-xs text-sky-700">
+            Chưa đính kèm ảnh mới cho ngày đang chọn. Ảnh tải lên sẽ được đặt tên theo ngày: <strong id="previewFileName">YYYY-MM-DD_TenNguoiBan_GioPhut.jpg</strong>.
+          </div>
+          <div id="imagePreviewBox" class="hidden pt-2 flex flex-wrap items-center gap-3 border-t border-sky-200/60">
+            <img id="noteImagePreview" src="" alt="Preview" class="w-20 h-20 object-cover rounded-lg border border-sky-300" />
+            <div class="space-y-1.5">
+              <div id="selectedFileName" class="text-xs font-semibold text-gray-700"></div>
+              <div class="flex gap-2">
+                <button onclick="runAnalyzeNoteImageAI()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+                  <i class="fa-solid fa-robot"></i> AI Đọc hóa đơn ảnh
+                </button>
+                <button onclick="uploadImageOnlyToDrive()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+                  <i class="fa-brands fa-google-drive"></i> Lưu ảnh lên Drive
+                </button>
+                <button onclick="clearSelectedImage()" class="text-xs text-rose-600 hover:underline px-2">Hủy ảnh</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <textarea id="noteTextInput" rows="4" 
+                  placeholder="Ví dụ 1: Cải ngọt 2 kg 40.000 hành tây 1 kg 15.000 dưa chuột 2 kg 40.000 thịt lợn 1 kg 150.000&#10;Ví dụ 2: chị Thắm cải ngọt 4kg 100000 nga phong hành tây 1kg12000"
+                  class="w-full p-3.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary"></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-semibold text-gray-700">Thanh toán:</span>
+            <select id="notePaymentStatus" class="border border-gray-200 rounded-xl px-3 py-2 text-sm font-medium bg-white focus:outline-none focus:border-primary">
+              <option value="TM">Tiền mặt (TM)</option>
+              <option value="CK">Chuyển khoản (CK)</option>
+              <option value="NO">Ghi nợ mối hàng</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="document.getElementById('noteTextInput').value=''; document.getElementById('aiPreviewContainer').classList.add('hidden')" 
+                    class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-sm px-4 py-2 rounded-xl transition">
+              Xóa chữ
+            </button>
+            <button onclick="runParseNoteAI()" class="bg-primary hover:bg-primary-dark text-white font-semibold text-sm px-5 py-2 rounded-xl flex items-center gap-2 transition shadow-sm">
+              <i class="fa-solid fa-bolt"></i> Phân tích ghi chú
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="aiPreviewContainer" class="hidden bg-white rounded-2xl p-4 md:p-5 shadow-sm border-2 border-emerald-500 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+          <div>
+            <h3 class="font-bold text-emerald-800 text-base">Xem trước danh sách món đã tách</h3>
+            <p class="text-xs text-gray-500">Kiểm tra lại mối hàng, số lượng, thành tiền (Đơn giá = Tổng tiền : Số lượng)</p>
+          </div>
+          <button onclick="addBatchPreviewRow()" class="text-xs font-semibold bg-emerald-50 text-primary border border-emerald-200 px-3 py-1.5 rounded-lg">
+            + Thêm dòng
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-50 text-gray-600 text-xs uppercase">
+              <tr>
+                <th class="p-2">Mối hàng (Người bán)</th>
+                <th class="p-2">Tên hàng hóa</th>
+                <th class="p-2 w-20">SL</th>
+                <th class="p-2 w-20">ĐVT</th>
+                <th class="p-2 w-28">Tổng tiền (đ)</th>
+                <th class="p-2 w-28">Đơn giá (đ)</th>
+                <th class="p-2 w-10"></th>
+              </tr>
+            </thead>
+            <tbody id="aiPreviewTableBody" class="divide-y"></tbody>
+          </table>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <div class="text-sm font-bold text-gray-700">Tổng cộng lô này: <span id="batchTotalPreview" class="text-primary text-base">0 đ</span></div>
+          <button onclick="saveItemsBatch()" class="bg-primary hover:bg-primary-dark text-white font-bold px-6 py-2.5 rounded-xl shadow flex items-center gap-2">
+            <i class="fa-solid fa-check-double"></i> Xác nhận & Lưu hàng loạt
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 space-y-1.5">
+        <div class="font-bold text-sm flex items-center gap-1.5 text-amber-800">
+          <i class="fa-solid fa-lightbulb text-amber-500"></i> Mẹo nhập ghi chú siêu nhanh ngoài chợ:
+        </div>
+        <ul class="list-disc pl-5 space-y-1">
+          <li><strong>Không ghi tên mối hàng:</strong> Hệ thống tự tra cứu món trong <em>Danh mục nguyên liệu mẫu</em> để gán đúng mối quen (VD: Cải ngọt &rarr; Chị Thắm, Thịt lợn &rarr; Chị Thu).</li>
+          <li><strong>Ghi kèm tên mối hàng:</strong> Ghi tên mối ở đầu nhóm (VD: <em>chị Thắm cải ngọt 4kg 100.000 nga phong hành tây 1kg 12000</em>).</li>
+          <li><strong>Hỗ trợ mọi kiểu tiền tệ:</strong> 40.000, 150000, 45k, 1.5tr.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 3: SỔ 12 THÁNG (MẪU 02/TNDN) -->
+    <section id="tab-ledger" class="tab-section hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-gray-100 no-print space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-gray-800">Sổ Bảng Kê 02/TNDN (12 Tháng)</h2>
+            <p class="text-xs text-gray-500">Ban hành kèm theo Thông tư số 20/2026/TT-BTC • Vuốt ngang bảng để xem đủ 10 cột</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="ledgerYearSelect" onchange="renderLedger()" class="border border-gray-200 rounded-xl px-3 py-2 text-sm font-semibold bg-white">
+              <option value="2025">Năm 2025</option>
+              <option value="2026" selected>Năm 2026</option>
+              <option value="2027">Năm 2027</option>
+            </select>
+            <select id="ledgerMonthSelect" onchange="renderLedger()" class="border border-gray-200 rounded-xl px-3 py-2 text-sm font-semibold bg-white">
+              <option value="ALL">Cả năm (12 tháng)</option>
+              <option value="1">Tháng 1</option><option value="2">Tháng 2</option><option value="3">Tháng 3</option>
+              <option value="4">Tháng 4</option><option value="5">Tháng 5</option><option value="6">Tháng 6</option>
+              <option value="7">Tháng 7</option><option value="8">Tháng 8</option><option value="9">Tháng 9</option>
+              <option value="10">Tháng 10</option><option value="11">Tháng 11</option><option value="12" selected>Tháng 12</option>
+            </select>
+            <button onclick="exportExcel02TNDN()" class="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-2 rounded-xl flex items-center gap-1.5">
+              <i class="fa-solid fa-file-excel"></i> Xuất Excel 02/TNDN
+            </button>
+            <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-4 py-2 rounded-xl flex items-center gap-1.5">
+              <i class="fa-solid fa-print"></i> In Bảng Kê
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-gray-50 rounded-xl p-3 text-center border border-gray-100">
+            <div class="text-xs text-gray-500">Tổng chi kỳ này</div>
+            <div id="ledgerTotalSpent" class="text-base md:text-lg font-extrabold text-primary mt-0.5">0 đ</div>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3 text-center border border-gray-100">
+            <div class="text-xs text-gray-500">Số dòng thu mua</div>
+            <div id="ledgerRowCount" class="text-base md:text-lg font-extrabold text-gray-800 mt-0.5">0</div>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3 text-center border border-gray-100">
+            <div class="text-xs text-gray-500">Còn nợ kỳ này</div>
+            <div id="ledgerTotalDebt" class="text-base md:text-lg font-extrabold text-rose-600 mt-0.5">0 đ</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="printable02TNDN" class="print-container bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="dark-header-box bg-slate-900 text-white p-5">
+          <div class="flex flex-col md:flex-row justify-between gap-4 text-xs">
+            <div class="space-y-1">
+              <div>- Tên doanh nghiệp / HKD: <strong id="formCompanyName" class="text-amber-300">CƠM LONG NINH</strong></div>
+              <div>- Mã số thuế: <span id="formTaxId">..........................</span></div>
+              <div>- Địa chỉ: <span id="formAddress">Tương Mai, Hoàng Mai, Hà Nội</span></div>
+              <div>- Số điện thoại: <span id="formPhone">..........................</span></div>
+              <div>- Địa chỉ nơi tổ chức thu mua: <span id="formPurchasePlace">Chợ đầu mối phía Nam / Hà Nội</span></div>
+            </div>
+            <div class="md:text-right shrink-0">
+              <div class="font-bold text-amber-300 text-sm">Mẫu số: 02/TNDN</div>
+              <div class="text-gray-300 italic mt-0.5">(Ban hành kèm theo Thông tư số<br/>20/2026/TT-BTC của Bộ trưởng Bộ Tài chính)</div>
+            </div>
+          </div>
+          <div class="text-center mt-5">
+            <h3 class="text-base md:text-lg font-extrabold text-amber-300 uppercase tracking-wide">BẢNG KÊ THU MUA HÀNG HÓA, DỊCH VỤ KHÔNG CÓ HÓA ĐƠN</h3>
+            <div id="formPeriodSubtitle" class="text-sky-300 text-xs mt-1">(Tháng 12 năm 2026)</div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table id="table02TNDN" class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-sky-50 text-slate-800 font-bold text-center">
+                <th rowspan="2" class="border border-slate-300 p-2 w-24">Ngày tháng năm mua hàng</th>
+                <th colspan="4" class="border border-slate-300 p-2">Người bán</th>
+                <th colspan="4" class="border border-slate-300 p-2">Hàng hóa, dịch vụ mua vào</th>
+                <th rowspan="2" class="border border-slate-300 p-2 w-28">Ghi chú</th>
+              </tr>
+              <tr class="bg-sky-50 text-slate-800 font-bold text-center">
+                <th class="border border-slate-300 p-2">Tên người bán</th>
+                <th class="border border-slate-300 p-2">Địa chỉ</th>
+                <th class="border border-slate-300 p-2">Số căn cước</th>
+                <th class="border border-slate-300 p-2">Số điện thoại</th>
+                <th class="border border-slate-300 p-2">Tên hàng hóa, dịch vụ</th>
+                <th class="border border-slate-300 p-2">Số lượng, trọng lượng</th>
+                <th class="border border-slate-300 p-2">Đơn giá</th>
+                <th class="border border-slate-300 p-2">Tổng giá thanh toán</th>
+              </tr>
+              <tr class="bg-gray-100 text-gray-500 text-center text-[11px]">
+                <th class="border border-slate-300 py-1">1</th>
+                <th class="border border-slate-300 py-1">2</th>
+                <th class="border border-slate-300 py-1">3</th>
+                <th class="border border-slate-300 py-1">4</th>
+                <th class="border border-slate-300 py-1">5</th>
+                <th class="border border-slate-300 py-1">6</th>
+                <th class="border border-slate-300 py-1">7</th>
+                <th class="border border-slate-300 py-1">8</th>
+                <th class="border border-slate-300 py-1">9</th>
+                <th class="border border-slate-300 py-1">10</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody"></tbody>
+            <tfoot>
+              <tr class="bg-amber-50/70 font-bold text-slate-900">
+                <td colspan="8" class="border border-slate-300 p-2.5 text-right uppercase">Tổng cộng:</td>
+                <td id="ledgerFooterTotal" class="border border-slate-300 p-2.5 text-right text-primary">0 đ</td>
+                <td class="border border-slate-300 p-2.5"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="p-5 space-y-4 text-xs text-gray-800">
+          <div>- Tổng giá trị hàng hóa, dịch vụ mua vào (viết bằng chữ): <strong id="ledgerAmountInWords" class="italic text-slate-900">Không đồng chẵn./.</strong></div>
+          <div class="grid grid-cols-2 text-center pt-4 pb-8">
+            <div>
+              <div class="font-bold uppercase">Người lập bảng kê</div>
+              <div class="italic text-gray-500">(Ký, ghi rõ họ tên)</div>
+            </div>
+            <div>
+              <div class="italic text-gray-500 mb-0.5">Ngày ..... tháng ..... năm 2026</div>
+              <div class="font-bold uppercase">Đại diện doanh nghiệp / Hộ kinh doanh</div>
+              <div class="italic text-gray-500">(Ký tên, đóng dấu)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CÔNG NỢ & MỐI HÀNG -->
+    <section id="tab-vendors" class="tab-section hidden space-y-4">
+      <div class="bg-gradient-to-r from-rose-600 to-pink-600 text-white rounded-2xl p-5 shadow-sm flex items-center justify-between">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-rose-100">Tổng công nợ các mối hàng</div>
+          <div id="totalAllVendorsDebt" class="text-3xl font-extrabold mt-1">0 đ</div>
+        </div>
+        <button onclick="openVendorModal()" class="bg-white text-rose-600 hover:bg-rose-50 font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm transition">
+          + Thêm mối hàng
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-2 shadow-sm border border-gray-100">
+        <input id="vendorSearchInput" type="text" oninput="renderVendors()" 
+               placeholder="Tìm tên người bán, địa chỉ, số CCCD hoặc mặt hàng..." 
+               class="w-full px-4 py-2 text-sm focus:outline-none" />
+      </div>
+
+      <div id="vendorsListContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 5: CÀI ĐẶT -->
+    <section id="tab-settings" class="tab-section hidden space-y-4">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 space-y-3">
+        <h3 class="font-bold text-gray-800 flex items-center gap-2">
+          <i class="fa-solid fa-link text-primary"></i> Kết nối Google Apps Script
+        </h3>
+        <p class="text-xs text-gray-500">URL Web App đã được cấu hình tự động cho sổ <strong>SoDiChoMoi1_DATA</strong>.</p>
+        <input id="appsScriptUrlInput" type="url" 
+               class="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-xs font-mono focus:outline-none focus:border-primary" />
+        <button onclick="saveAppsScriptUrl()" class="w-full bg-primary hover:bg-primary-dark text-white font-bold py-3 rounded-xl transition shadow-sm">
+          Lưu đường dẫn & Kết nối ngay
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 space-y-3">
+        <h3 class="font-bold text-gray-800 flex items-center gap-2">
+          <i class="fa-solid fa-building text-primary"></i> Thông tin Mẫu 02/TNDN (Lưu trên Sheet)
+        </h3>
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Tên doanh nghiệp / Hộ kinh doanh (Có thể để trống)</label>
+            <input id="settingCompanyName" type="text" placeholder="VD: CƠM LONG NINH" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl" />
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Mã số thuế</label>
+              <input id="settingTaxId" type="text" placeholder="Nhập MST..." class="w-full px-3.5 py-2 border border-gray-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Số điện thoại</label>
+              <input id="settingPhone" type="text" placeholder="Nhập SĐT..." class="w-full px-3.5 py-2 border border-gray-200 rounded-xl" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Địa chỉ trụ sở</label>
+            <input id="settingAddress" type="text" placeholder="Tương Mai, Hoàng Mai, Hà Nội" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Địa chỉ nơi tổ chức thu mua</label>
+            <input id="settingPurchasePlace" type="text" placeholder="Chợ đầu mối phía Nam / Hà Nội" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Email quản trị</label>
+            <input id="settingAdminEmail" type="email" placeholder="comgalongninh@gmail.com" class="w-full px-3.5 py-2 border border-gray-200 rounded-xl" />
+          </div>
+          <button onclick="saveCompanySettings()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl transition">
+            Lưu thông tin Mẫu 02/TNDN
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 space-y-2 text-xs">
+        <h3 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+          <i class="fa-solid fa-shield-halved text-amber-500"></i> Kiểm tra Google OAuth Origin & Quyền truy cập
+        </h3>
+        <p class="text-gray-600">URL gốc hiện tại của ứng dụng trên GitHub Pages:</p>
+        <div class="flex items-center justify-between bg-gray-100 p-2.5 rounded-lg font-mono text-gray-800">
+          <span id="currentOriginDisplay"></span>
+          <button onclick="copyOrigin()" class="text-primary font-bold hover:underline">Sao chép Origin</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-40 no-print">
+    <div class="max-w-5xl mx-auto grid grid-cols-5 h-16">
+      <button onclick="switchTab('market')" id="nav-market" class="nav-btn flex flex-col items-center justify-center gap-1 text-primary font-bold">
+        <i class="fa-solid fa-basket-shopping text-lg"></i>
+        <span class="text-[11px]">Đi chợ</span>
+      </button>
+      <button onclick="switchTab('notes')" id="nav-notes" class="nav-btn flex flex-col items-center justify-center gap-1 text-gray-400 font-medium">
+        <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
+        <span class="text-[11px]">Ghi chú</span>
+      </button>
+      <button onclick="switchTab('ledger')" id="nav-ledger" class="nav-btn flex flex-col items-center justify-center gap-1 text-gray-400 font-medium">
+        <i class="fa-solid fa-table-list text-lg"></i>
+        <span class="text-[11px]">Sổ 12 Tháng</span>
+      </button>
+      <button onclick="switchTab('vendors')" id="nav-vendors" class="nav-btn flex flex-col items-center justify-center gap-1 text-gray-400 font-medium">
+        <i class="fa-solid fa-hand-holding-dollar text-lg"></i>
+        <span class="text-[11px]">Công nợ</span>
+      </button>
+      <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center justify-center gap-1 text-gray-400 font-medium">
+        <i class="fa-solid fa-gear text-lg"></i>
+        <span class="text-[11px]">Cài đặt</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODALS -->
+  <div id="itemModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-2.5">
+        <h3 id="itemModalTitle" class="font-bold text-lg text-gray-800">Nhập món mới</h3>
+        <button onclick="closeModal('itemModal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <input type="hidden" id="editItemId" />
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Mối hàng (Người bán) *</label>
+          <select id="itemVendorSelect" class="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Tên hàng hóa, dịch vụ *</label>
+          <input id="itemNameInput" type="text" placeholder="VD: Thịt lợn ba chỉ" class="w-full px-3 py-2 border border-gray-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Số lượng / Trọng lượng *</label>
+            <input id="itemQtyInput" type="number" step="any" value="1" oninput="calcModalUnitPrice()" class="w-full px-3 py-2 border border-gray-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Đơn vị tính</label>
+            <input id="itemUnitInput" type="text" value="kg" placeholder="kg, mớ, hộp..." class="w-full px-3 py-2 border border-gray-200 rounded-xl" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Tổng giá thanh toán (đ) *</label>
+            <input id="itemTotalInput" type="number" step="any" placeholder="120000" oninput="calcModalUnitPrice()" class="w-full px-3 py-2 border border-gray-200 rounded-xl font-bold text-primary" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Đơn giá (= Tổng : SL)</label>
+            <input id="itemUnitPriceDisplay" type="text" readonly class="w-full px-3 py-2 bg-gray-100 border border-gray-200 rounded-xl font-semibold text-gray-700" value="0 đ" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Trạng thái thanh toán</label>
+            <select id="itemPaymentInput" class="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white">
+              <option value="TM">Tiền mặt (Đã trả)</option>
+              <option value="CK">Chuyển khoản (Đã trả)</option>
+              <option value="NO">Ghi nợ mối hàng</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Ghi chú (Cột 10)</label>
+            <input id="itemNoteInput" type="text" placeholder="Tùy chọn..." class="w-full px-3 py-2 border border-gray-200 rounded-xl" />
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('itemModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 bg-gray-100">Hủy</button>
+        <button onclick="saveSingleItem()" class="px-5 py-2 rounded-xl text-sm font-bold text-white bg-primary hover:bg-primary-dark">Lưu món hàng</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="vendorModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-2.5">
+        <h3 id="vendorModalTitle" class="font-bold text-lg text-gray-800">Thêm mối hàng mới</h3>
+        <button onclick="closeModal('vendorModal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <input type="hidden" id="editVendorId" />
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Tên người bán / Mối hàng *</label>
+          <input id="vNameInput" type="text" placeholder="VD: Chị Thu" class="w-full px-3 py-2 border border-gray-200 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Địa chỉ *</label>
+          <input id="vAddressInput" type="text" placeholder="VD: Phố Hồng Phúc" class="w-full px-3 py-2 border border-gray-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Số CCCD (Cột 4)</label>
+            <input id="vCccdInput" type="text" placeholder="12 số CCCD..." class="w-full px-3 py-2 border border-gray-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Số điện thoại (Cột 5)</label>
+            <input id="vPhoneInput" type="text" placeholder="09..." class="w-full px-3 py-2 border border-gray-200 rounded-xl" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Mặt hàng cung cấp</label>
+          <input id="vGoodsInput" type="text" placeholder="VD: Thịt lợn, sườn lợn, thịt bò" class="w-full px-3 py-2 border border-gray-200 rounded-xl" />
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-xs font-semibold text-gray-600">Trạng thái hoạt động:</span>
+          <select id="vStatusInput" class="px-3 py-1.5 border border-gray-200 rounded-lg text-xs font-semibold">
+            <option value="ACTIVE">Đang hoạt động</option>
+            <option value="INACTIVE">Ngừng hoạt động</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('vendorModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 bg-gray-100">Hủy</button>
+        <button onclick="saveVendor()" class="px-5 py-2 rounded-xl text-sm font-bold text-white bg-primary hover:bg-primary-dark">Lưu mối hàng</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="sampleModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-2.5">
+        <h3 class="font-bold text-lg text-gray-800">Thêm nguyên liệu chọn nhanh</h3>
+        <button onclick="closeModal('sampleModal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Tên nguyên liệu *</label>
+          <input id="sNameInput" type="text" placeholder="VD: Đùi gà công nghiệp" class="w-full px-3 py-2 border border-gray-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Đơn vị tính</label>
+            <input id="sUnitInput" type="text" value="kg" class="w-full px-3 py-2 border border-gray-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Giá gợi ý (đ)</label>
+            <input id="sPriceInput" type="number" value="0" class="w-full px-3 py-2 border border-gray-200 rounded-xl" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Gán mặc định cho mối hàng</label>
+          <select id="sVendorSelect" class="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white"></select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('sampleModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 bg-gray-100">Hủy</button>
+        <button onclick="saveQuickSample()" class="px-5 py-2 rounded-xl text-sm font-bold text-white bg-primary hover:bg-primary-dark">Thêm mẫu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="vendorHistoryModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-xl max-h-[85vh] flex flex-col">
+      <div class="flex justify-between items-center border-b pb-2.5">
+        <div>
+          <h3 id="vhVendorName" class="font-bold text-lg text-gray-800">Lịch sử giao dịch</h3>
+          <p id="vhVendorSub" class="text-xs text-gray-500"></p>
+        </div>
+        <button onclick="closeModal('vendorHistoryModal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div id="vhListContainer" class="overflow-y-auto space-y-2 flex-1 text-sm"></div>
+      <div class="border-t pt-3 flex justify-between items-center">
+        <div class="text-xs font-bold text-rose-600">Đang nợ: <span id="vhCurrentDebt">0 đ</span></div>
+        <button id="vhPayAllDebtBtn" onclick="" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl">
+          Thanh toán hết nợ mối này
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyLt9cJtg5COExNTRY5JQ8pS9Zwz91w4s7ooaoEvwbJhhvOLW9_1yyJFKnrbSZQ_7c/exec';
+
+    const DEFAULT_VENDORS = [
+      { id: 'v1', name: 'Chị Thu', address: 'Phố Hồng Phúc', cccd: '', phone: '', goods: 'Thịt lợn, sườn lợn, thịt bò', status: 'ACTIVE' },
+      { id: 'v2', name: 'Chị Hạnh', address: 'Phố Nguyễn An Ninh', cccd: '', phone: '', goods: 'Đùi gà công nghiệp', status: 'ACTIVE' },
+      { id: 'v3', name: 'Hoàng Văn Tiền', address: 'Chợ đầu mối phía Nam', cccd: '', phone: '', goods: 'Dưa chuột, tỏi', status: 'ACTIVE' },
+      { id: 'v4', name: 'Chị Thắm', address: 'Chợ đầu mối phía Nam', cccd: '', phone: '', goods: 'Rau ngót, rau cải, rau thơm', status: 'ACTIVE' },
+      { id: 'v5', name: 'Đại lý Cường Thêm', address: 'Chợ đầu mối phía Nam', cccd: '', phone: '', goods: 'Bột mì, cốt dừa, đường vàng, đồ khô, dầu ăn', status: 'ACTIVE' },
+      { id: 'v6', name: 'Cửa hàng Phố Hàng Chiếu', address: 'Phố Hàng Chiếu', cccd: '', phone: '', goods: 'Hộp cơm, thìa, đũa', status: 'ACTIVE' }
+    ];
+
+    const DEFAULT_SAMPLES = [
+      { id: 's1', name: 'Thịt lợn', unit: 'kg', defaultPrice: 120000, vendorId: 'v1' },
+      { id: 's2', name: 'Sườn lợn', unit: 'kg', defaultPrice: 130000, vendorId: 'v1' },
+      { id: 's3', name: 'Thịt bò', unit: 'kg', defaultPrice: 240000, vendorId: 'v1' },
+      { id: 's4', name: 'Đùi gà công nghiệp', unit: 'kg', defaultPrice: 65000, vendorId: 'v2' },
+      { id: 's5', name: 'Dưa chuột', unit: 'kg', defaultPrice: 20000, vendorId: 'v3' },
+      { id: 's6', name: 'Tỏi', unit: 'kg', defaultPrice: 45000, vendorId: 'v3' },
+      { id: 's7', name: 'Rau ngót', unit: 'mớ', defaultPrice: 8000, vendorId: 'v4' },
+      { id: 's8', name: 'Cải ngọt', unit: 'kg', defaultPrice: 20000, vendorId: 'v4' },
+      { id: 's9', name: 'Hộp cơm + thìa đũa', unit: 'bộ', defaultPrice: 1500, vendorId: 'v6' }
+    ];
+
+    let state = {
+      scriptUrl: localStorage.getItem('02tndn_script_url') || DEFAULT_SCRIPT_URL,
+      settings: JSON.parse(localStorage.getItem('02tndn_settings')) || {
+        companyName: 'CƠM LONG NINH',
+        taxId: '',
+        address: 'Tương Mai, Hoàng Mai, Hà Nội',
+        phone: '',
+        purchasePlace: 'Chợ đầu mối phía Nam / Hà Nội',
+        adminEmail: 'comgalongninh@gmail.com'
+      },
+      vendors: JSON.parse(localStorage.getItem('02tndn_vendors')) || DEFAULT_VENDORS,
+      samples: JSON.parse(localStorage.getItem('02tndn_samples')) || DEFAULT_SAMPLES,
+      items: JSON.parse(localStorage.getItem('02tndn_items')) || [],
+      selectedDate: new Date().toISOString().split('T')[0],
+      selectedImageBase64: null,
+      selectedImageMime: null,
+      batchPreview: []
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('currentDateInput').value = state.selectedDate;
+      document.getElementById('currentOriginDisplay').textContent = window.location.origin;
+      loadSettingsToUI();
+      renderAll();
+      syncWithBackend();
+    });
+
+    function saveLocal() {
+      localStorage.setItem('02tndn_script_url', state.scriptUrl);
+      localStorage.setItem('02tndn_settings', JSON.stringify(state.settings));
+      localStorage.setItem('02tndn_vendors', JSON.stringify(state.vendors));
+      localStorage.setItem('02tndn_samples', JSON.stringify(state.samples));
+      localStorage.setItem('02tndn_items', JSON.stringify(state.items));
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-primary', 'font-bold');
+        btn.classList.add('text-gray-400', 'font-medium');
+      });
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      activeBtn.classList.remove('text-gray-400', 'font-medium');
+      activeBtn.classList.add('text-primary', 'font-bold');
+
+      if (tabName === 'ledger') renderLedger();
+      if (tabName === 'vendors') renderVendors();
+      if (tabName === 'notes') updateVendorSelectOptions();
+    }
+
+    function changeDate(delta) {
+      const d = new Date(state.selectedDate);
+      d.setDate(d.getDate() + delta);
+      state.selectedDate = d.toISOString().split('T')[0];
+      document.getElementById('currentDateInput').value = state.selectedDate;
+      onDateChange();
+    }
+
+    function onDateChange() {
+      state.selectedDate = document.getElementById('currentDateInput').value;
+      document.getElementById('previewFileName').textContent = `${state.selectedDate}_TenNguoiBan_GioPhut.jpg`;
+      renderMarketTab();
+    }
+
+    function updateStoreName(val) {
+      state.settings.companyName = val.trim();
+      document.getElementById('settingCompanyName').value = state.settings.companyName;
+      document.getElementById('formCompanyName').textContent = state.settings.companyName || '................................................';
+      saveLocal();
+      callBackend('saveSettings', state.settings);
+    }
+
+    function loadSettingsToUI() {
+      document.getElementById('headerStoreName').value = state.settings.companyName || '';
+      document.getElementById('userEmailDisplay').textContent = state.settings.adminEmail || 'comgalongninh@gmail.com';
+      document.getElementById('appsScriptUrlInput').value = state.scriptUrl || DEFAULT_SCRIPT_URL;
+      document.getElementById('settingCompanyName').value = state.settings.companyName || '';
+      document.getElementById('settingTaxId').value = state.settings.taxId || '';
+      document.getElementById('settingPhone').value = state.settings.phone || '';
+      document.getElementById('settingAddress').value = state.settings.address || '';
+      document.getElementById('settingPurchasePlace').value = state.settings.purchasePlace || '';
+      document.getElementById('settingAdminEmail').value = state.settings.adminEmail || '';
+      document.getElementById('previewFileName').textContent = `${state.selectedDate}_TenNguoiBan_GioPhut.jpg`;
+    }
+
+    function saveAppsScriptUrl() {
+      const url = document.getElementById('appsScriptUrlInput').value.trim();
+      state.scriptUrl = url || DEFAULT_SCRIPT_URL;
+      saveLocal();
+      syncWithBackend();
+    }
+
+    function saveCompanySettings() {
+      state.settings = {
+        companyName: document.getElementById('settingCompanyName').value.trim(),
+        taxId: document.getElementById('settingTaxId').value.trim(),
+        phone: document.getElementById('settingPhone').value.trim(),
+        address: document.getElementById('settingAddress').value.trim(),
+        purchasePlace: document.getElementById('settingPurchasePlace').value.trim(),
+        adminEmail: document.getElementById('settingAdminEmail').value.trim()
+      };
+      loadSettingsToUI();
+      saveLocal();
+      callBackend('saveSettings', state.settings);
+      alert('Đã lưu thông tin Mẫu 02/TNDN lên Google Sheets!');
+    }
+
+    function copyOrigin() {
+      navigator.clipboard.writeText(window.location.origin);
+      alert('Đã sao chép Origin: ' + window.location.origin);
+    }
+
+    function formatVND(num) {
+      return Math.round(Number(num) || 0).toLocaleString('vi-VN') + ' đ';
+    }
+
+    function calcUnitPrice(total, qty) {
+      const q = parseFloat(qty);
+      const t = parseFloat(total);
+      if (!q || q <= 0 || isNaN(t)) return 0;
+      return Math.round(t / q);
+    }
+
+    function calcModalUnitPrice() {
+      const qty = document.getElementById('itemQtyInput').value;
+      const total = document.getElementById('itemTotalInput').value;
+      const up = calcUnitPrice(total, qty);
+      document.getElementById('itemUnitPriceDisplay').value = formatVND(up);
+    }
+
+    function renderAll() {
+      renderMarketTab();
+      renderQuickSamples();
+      renderVendors();
+      renderLedger();
+    }
+
+    function renderMarketTab() {
+      const dayItems = state.items.filter(i => i.date === state.selectedDate);
+      let total = 0, paid = 0, debt = 0;
+
+      dayItems.forEach(item => {
+        const amt = Number(item.totalAmount) || 0;
+        total += amt;
+        if (item.paymentStatus === 'NO') debt += amt;
+        else paid += amt;
+      });
+
+      document.getElementById('dayTotalAmount').textContent = formatVND(total);
+      document.getElementById('dayPaidAmount').textContent = formatVND(paid);
+      document.getElementById('dayDebtAmount').textContent = formatVND(debt);
+
+      const groups = {};
+      dayItems.forEach(item => {
+        const vId = item.vendorId || 'unknown';
+        if (!groups[vId]) groups[vId] = [];
+        groups[vId].push(item);
+      });
+
+      const groupKeys = Object.keys(groups);
+      document.getElementById('vendorGroupCount').textContent = groupKeys.length;
+      const container = document.getElementById('dailyVendorGroups');
+
+      if (groupKeys.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-gray-400 text-sm border border-dashed border-gray-200">Chưa có phiếu thu mua nào trong ngày ${state.selectedDate.split('-').reverse().join('/')}.</div>`;
+        return;
+      }
+
+      container.innerHTML = groupKeys.map(vId => {
+        const vendor = state.vendors.find(v => v.id === vId) || { name: 'Khách lẻ / Chưa rõ mối', address: '' };
+        const vItems = groups[vId];
+        const vTotal = vItems.reduce((s, x) => s + (Number(x.totalAmount) || 0), 0);
+        const driveLink = vItems.find(x => x.imageUrl)?.imageUrl;
+
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">
+            <div class="flex items-start justify-between border-b border-gray-100 pb-2.5">
+              <div>
+                <div class="font-bold text-gray-800 text-base flex items-center gap-2">
+                  <span>${vendor.name}</span>
+                  ${driveLink ? `<a href="${driveLink}" target="_blank" class="text-xs bg-sky-50 text-sky-600 px-2 py-0.5 rounded-md border border-sky-200"><i class="fa-solid fa-image"></i> Ảnh HĐ</a>` : ''}
+                </div>
+                <div class="text-xs text-gray-500">${vendor.address || 'Chưa cập nhật địa chỉ'}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs text-gray-400">Tổng phiếu</div>
+                <div class="font-extrabold text-primary text-base">${formatVND(vTotal)}</div>
+              </div>
+            </div>
+            <div class="divide-y divide-gray-100">
+              ${vItems.map(item => {
+                const unitPrice = calcUnitPrice(item.totalAmount, item.quantity);
+                const badge = item.paymentStatus === 'NO' 
+                  ? '<span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded">Ghi nợ</span>'
+                  : `<span class="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded">${item.paymentStatus}</span>`;
+                return `
+                  <div class="py-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                      <div class="font-semibold text-gray-800 text-sm flex items-center gap-1.5">
+                        <span class="truncate">${item.itemName}</span> ${badge}
+                      </div>
+                      <div class="text-xs text-gray-500 mt-0.5">
+                        SL: <strong>${item.quantity} ${item.unit}</strong> • Đơn giá: <strong>${formatVND(unitPrice)}</strong>/${item.unit}
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                      <div class="font-bold text-gray-900 text-sm">${formatVND(item.totalAmount)}</div>
+                      <button onclick="openItemModal('${item.id}')" class="text-sky-600 hover:text-sky-800 p-1" title="Sửa dòng"><i class="fa-solid fa-pen-to-square"></i></button>
+                      <button onclick="deleteItem('${item.id}')" class="text-rose-500 hover:text-rose-700 p-1" title="Xóa dòng"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderQuickSamples() {
+      const q = (document.getElementById('sampleSearchInput').value || '').toLowerCase();
+      const filtered = state.samples.filter(s => s.name.toLowerCase().includes(q));
+      const container = document.getElementById('quickSamplesList');
+      container.innerHTML = filtered.map(s => {
+        const v = state.vendors.find(x => x.id === s.vendorId);
+        return `
+          <button onclick="useQuickSample('${s.id}')" class="text-left bg-gray-50 hover:bg-emerald-50 border border-gray-200 hover:border-emerald-300 rounded-xl px-3 py-1.5 transition">
+            <div class="text-xs font-bold text-gray-800">${s.name}</div>
+            <div class="text-[10px] text-gray-500">${v ? v.name : 'Chưa gán mối'} • ${s.defaultPrice ? formatVND(s.defaultPrice) : 'Nhập giá'}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function useQuickSample(sampleId) {
+      const s = state.samples.find(x => x.id === sampleId);
+      if (!s) return;
+      openItemModal();
+      document.getElementById('itemVendorSelect').value = s.vendorId || '';
+      document.getElementById('itemNameInput').value = s.name;
+      document.getElementById('itemUnitInput').value = s.unit || 'kg';
+      document.getElementById('itemQtyInput').value = 1;
+      document.getElementById('itemTotalInput').value = s.defaultPrice || '';
+      calcModalUnitPrice();
+    }
+
+    function openQuickSampleModal() {
+      updateVendorSelectOptions();
+      document.getElementById('sampleModal').classList.remove('hidden');
+    }
+
+    function saveQuickSample() {
+      const name = document.getElementById('sNameInput').value.trim();
+      if (!name) return alert('Vui lòng nhập tên nguyên liệu mẫu!');
+      const newSample = {
+        id: 's_' + Date.now(),
+        name,
+        unit: document.getElementById('sUnitInput').value.trim() || 'kg',
+        defaultPrice: Number(document.getElementById('sPriceInput').value) || 0,
+        vendorId: document.getElementById('sVendorSelect').value
+      };
+      state.samples.push(newSample);
+      saveLocal();
+      renderQuickSamples();
+      closeModal('sampleModal');
+    }
+
+    function updateVendorSelectOptions() {
+      const activeVendors = state.vendors.filter(v => v.status !== 'INACTIVE');
+      const opts = activeVendors.map(v => `<option value="${v.id}">${v.name} (${v.address})</option>`).join('');
+      ['itemVendorSelect', 'sVendorSelect'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = opts;
+      });
+      const imgSel = document.getElementById('imageAssignVendor');
+      if (imgSel) {
+        imgSel.innerHTML = `<option value="">Gắn cho các món ngày này</option>` + activeVendors.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+      }
+    }
+
+    function openItemModal(itemId = null) {
+      updateVendorSelectOptions();
+      document.getElementById('editItemId').value = itemId || '';
+      if (itemId) {
+        const item = state.items.find(i => i.id === itemId);
+        document.getElementById('itemModalTitle').textContent = 'Sửa dòng hàng';
+        document.getElementById('itemVendorSelect').value = item.vendorId;
+        document.getElementById('itemNameInput').value = item.itemName;
+        document.getElementById('itemQtyInput').value = item.quantity;
+        document.getElementById('itemUnitInput').value = item.unit;
+        document.getElementById('itemTotalInput').value = item.totalAmount;
+        document.getElementById('itemPaymentInput').value = item.paymentStatus || 'TM';
+        document.getElementById('itemNoteInput').value = item.note || '';
+      } else {
+        document.getElementById('itemModalTitle').textContent = 'Nhập món mới';
+        document.getElementById('itemNameInput').value = '';
+        document.getElementById('itemQtyInput').value = 1;
+        document.getElementById('itemUnitInput').value = 'kg';
+        document.getElementById('itemTotalInput').value = '';
+        document.getElementById('itemPaymentInput').value = 'TM';
+        document.getElementById('itemNoteInput').value = '';
+      }
+      calcModalUnitPrice();
+      document.getElementById('itemModal').classList.remove('hidden');
+    }
+
+    function saveSingleItem() {
+      const id = document.getElementById('editItemId').value;
+      const vendorId = document.getElementById('itemVendorSelect').value;
+      const itemName = document.getElementById('itemNameInput').value.trim();
+      const quantity = parseFloat(document.getElementById('itemQtyInput').value) || 0;
+      const unit = document.getElementById('itemUnitInput').value.trim() || 'kg';
+      const totalAmount = parseFloat(document.getElementById('itemTotalInput').value) || 0;
+      const paymentStatus = document.getElementById('itemPaymentInput').value;
+      const note = document.getElementById('itemNoteInput').value.trim();
+
+      if (!itemName || quantity <= 0 || totalAmount <= 0) {
+        return alert('Vui lòng nhập đầy đủ Tên hàng, Số lượng (>0) và Tổng tiền (>0)!');
+      }
+
+      const unitPrice = calcUnitPrice(totalAmount, quantity);
+      const vendor = state.vendors.find(v => v.id === vendorId);
+
+      const record = {
+        id: id || ('item_' + Date.now()),
+        date: state.selectedDate,
+        vendorId,
+        vendorName: vendor ? vendor.name : '',
+        vendorAddress: vendor ? vendor.address : '',
+        vendorCccd: vendor ? vendor.cccd : '',
+        vendorPhone: vendor ? vendor.phone : '',
+        itemName,
+        quantity,
+        unit,
+        unitPrice,
+        totalAmount,
+        paymentStatus,
+        note
+      };
+
+      if (id) {
+        const idx = state.items.findIndex(i => i.id === id);
+        if (idx > -1) state.items[idx] = { ...state.items[idx], ...record };
+      } else {
+        state.items.push(record);
+      }
+
+      saveLocal();
+      renderAll();
+      closeModal('itemModal');
+      callBackend('upsertItem', record);
+    }
+
+    function deleteItem(id) {
+      if (!confirm('Xóa dòng hàng này khỏi bảng kê?')) return;
+      state.items = state.items.filter(i => i.id !== id);
+      saveLocal();
+      renderAll();
+      callBackend('deleteItem', { id });
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function fillSampleNote() {
+      document.getElementById('noteTextInput').value = 'chị Thắm cải ngọt 4kg 100.000 dưa chuột 2 kg 40k thịt lợn 1.5 kg 180.000';
+    }
+
+    function handleImageSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 1200;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          state.selectedImageBase64 = compressedDataUrl.split(',')[1];
+          state.selectedImageMime = 'image/jpeg';
+
+          document.getElementById('noteImagePreview').src = compressedDataUrl;
+          document.getElementById('selectedFileName').textContent = file.name;
+          document.getElementById('imagePreviewBox').classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearSelectedImage() {
+      state.selectedImageBase64 = null;
+      document.getElementById('imagePreviewBox').classList.add('hidden');
+    }
+
+    async function uploadImageOnlyToDrive() {
+      if (!state.selectedImageBase64) return alert('Chưa chọn ảnh!');
+      const vId = document.getElementById('imageAssignVendor').value;
+      const vendor = state.vendors.find(v => v.id === vId);
+
+      setSyncBadge('loading', 'Đang tải ảnh lên Google Drive...');
+      const res = await callBackend('uploadInvoiceImage', {
+        date: state.selectedDate,
+        vendorId: vId,
+        vendorName: vendor ? vendor.name : 'HoaDonTong',
+        base64: state.selectedImageBase64,
+        mimeType: state.selectedImageMime
+      });
+
+      if (res && res.status === 'success') {
+        setSyncBadge('ok', 'Đã lưu ảnh lên Drive');
+        state.items.forEach(item => {
+          if (item.date === state.selectedDate && (!vId || item.vendorId === vId)) {
+            item.imageUrl = res.fileUrl;
+          }
+        });
+        saveLocal();
+        renderMarketTab();
+        alert('Tải ảnh lên Google Drive thành công!\nFile: ' + res.fileName);
+        clearSelectedImage();
+      } else {
+        setSyncBadge('error', 'Lỗi tải ảnh lên Drive');
+        alert('Không thể tải ảnh: ' + (res?.message || 'Kiểm tra quyền Web App trên Apps Script'));
+      }
+    }
+
+    async function runParseNoteAI() {
+      const text = document.getElementById('noteTextInput').value.trim();
+      if (!text) return alert('Vui lòng nhập hoặc dán nội dung ghi chú đi chợ!');
+
+      setSyncBadge('loading', 'AI đang phân tích ghi chú...');
+      let parsedItems = null;
+
+      if (state.scriptUrl) {
+        const res = await callBackend('parseNoteAI', {
+          text,
+          vendors: state.vendors.map(v => ({ id: v.id, name: v.name, goods: v.goods })),
+          samples: state.samples
+        });
+        if (res && res.status === 'success' && Array.isArray(res.items)) {
+          parsedItems = res.items;
+          setSyncBadge('ok', 'AI phân tích thành công');
+        }
+      }
+
+      if (!parsedItems) {
+        parsedItems = localSmartParse(text);
+        setSyncBadge('ok', 'Đã tách ghi chú (Bộ tách nhanh)');
+      }
+
+      showBatchPreview(parsedItems);
+    }
+
+    async function runAnalyzeNoteImageAI() {
+      if (!state.selectedImageBase64) return alert('Vui lòng chọn hoặc chụp ảnh hóa đơn trước!');
+      setSyncBadge('loading', 'Gemini AI đang đọc hóa đơn ảnh...');
+      const res = await callBackend('analyzeNoteImageAI', {
+        base64: state.selectedImageBase64,
+        mimeType: state.selectedImageMime,
+        date: state.selectedDate,
+        vendors: state.vendors.map(v => ({ id: v.id, name: v.name, goods: v.goods }))
+      });
+
+      if (res && res.status === 'success' && Array.isArray(res.items)) {
+        setSyncBadge('ok', 'AI đã đọc xong hóa đơn ảnh');
+        showBatchPreview(res.items);
+      } else {
+        setSyncBadge('error', 'Lỗi AI phân tích ảnh');
+        alert('Lỗi AI phân tích ảnh: ' + (res?.message || 'Vui lòng kiểm tra GEMINI_API_KEY trong Script Properties'));
+      }
+    }
+
+    function localSmartParse(text) {
+      const results = [];
+      let currentVendorId = state.vendors[0]?.id || 'v1';
+      const lowerText = text.toLowerCase();
+      state.vendors.forEach(v => {
+        if (lowerText.includes(v.name.toLowerCase())) currentVendorId = v.id;
+      });
+
+      const regex = /([a-zA-ZÀ-ỹ\s]+?)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|lạng|mớ|bó|quả|trái|hộp|bộ|cái|túi|chai|lít|con)?\s*(\d+(?:[.,]\d+)?\s*(?:k|tr|nghìn|ngàn)?)/gi;
+      let match;
+      while ((match = regex.exec(text)) !== null) {
+        let rawName = match[1].trim();
+        state.vendors.forEach(v => {
+          const vLow = v.name.toLowerCase();
+          if (rawName.toLowerCase().startsWith(vLow)) {
+            currentVendorId = v.id;
+            rawName = rawName.substring(v.name.length).trim();
+          }
+        });
+
+        const qty = parseFloat(match[2].replace(',', '.')) || 1;
+        const unit = match[3] || 'kg';
+        let rawPrice = match[4].toLowerCase().replace(/\s/g, '');
+        let total = 0;
+        if (rawPrice.includes('tr')) {
+          total = parseFloat(rawPrice.replace('tr', '').replace(',', '.')) * 1000000;
+        } else if (rawPrice.includes('k') || rawPrice.includes('nghìn') || rawPrice.includes('ngàn')) {
+          total = parseFloat(rawPrice.replace(/k|nghìn|ngàn/g, '').replace(',', '.')) * 1000;
+        } else {
+          total = parseFloat(rawPrice.replace(/\./g, '').replace(',', '.')) || 0;
+        }
+
+        const matchedSample = state.samples.find(s => rawName.toLowerCase().includes(s.name.toLowerCase()));
+        const assignedVendor = matchedSample ? matchedSample.vendorId : currentVendorId;
+
+        if (rawName && total > 0) {
+          results.push({
+            vendorId: assignedVendor,
+            itemName: rawName.charAt(0).toUpperCase() + rawName.slice(1),
+            quantity: qty,
+            unit,
+            totalAmount: total
+          });
+        }
+      }
+      return results;
+    }
+
+    function showBatchPreview(items) {
+      state.batchPreview = items.map(it => {
+        let vId = it.vendorId;
+        if (!vId && it.vendorName) {
+          const found = state.vendors.find(v => v.name.toLowerCase().includes(it.vendorName.toLowerCase()));
+          vId = found ? found.id : (state.vendors[0]?.id || '');
+        }
+        return {
+          vendorId: vId || (state.vendors[0]?.id || ''),
+          itemName: it.itemName || '',
+          quantity: Number(it.quantity) || 1,
+          unit: it.unit || 'kg',
+          totalAmount: Number(it.totalAmount) || 0
+        };
+      });
+      renderBatchPreviewTable();
+      document.getElementById('aiPreviewContainer').classList.remove('hidden');
+    }
+
+    function renderBatchPreviewTable() {
+      const tbody = document.getElementById('aiPreviewTableBody');
+      let sum = 0;
+      tbody.innerHTML = state.batchPreview.map((row, idx) => {
+        const up = calcUnitPrice(row.totalAmount, row.quantity);
+        sum += Number(row.totalAmount) || 0;
+        const vendorOpts = state.vendors.map(v => `<option value="${v.id}" ${v.id === row.vendorId ? 'selected' : ''}>${v.name}</option>`).join('');
+        return `
+          <tr>
+            <td class="p-1.5"><select onchange="updateBatchRow(${idx}, 'vendorId', this.value)" class="border rounded-lg px-2 py-1 text-xs bg-white w-full">${vendorOpts}</select></td>
+            <td class="p-1.5"><input type="text" value="${row.itemName}" onchange="updateBatchRow(${idx}, 'itemName', this.value)" class="border rounded-lg px-2 py-1 text-xs w-full" /></td>
+            <td class="p-1.5"><input type="number" step="any" value="${row.quantity}" oninput="updateBatchRow(${idx}, 'quantity', this.value)" class="border rounded-lg px-2 py-1 text-xs w-16" /></td>
+            <td class="p-1.5"><input type="text" value="${row.unit}" onchange="updateBatchRow(${idx}, 'unit', this.value)" class="border rounded-lg px-2 py-1 text-xs w-16" /></td>
+            <td class="p-1.5"><input type="number" value="${row.totalAmount}" oninput="updateBatchRow(${idx}, 'totalAmount', this.value)" class="border rounded-lg px-2 py-1 text-xs w-24 font-bold text-primary" /></td>
+            <td class="p-1.5 text-xs font-semibold text-gray-600">${formatVND(up)}</td>
+            <td class="p-1.5 text-center"><button onclick="removeBatchRow(${idx})" class="text-rose-500"><i class="fa-solid fa-xmark"></i></button></td>
+          </tr>
+        `;
+      }).join('');
+      document.getElementById('batchTotalPreview').textContent = formatVND(sum);
+    }
+
+    function updateBatchRow(idx, field, val) {
+      state.batchPreview[idx][field] = (field === 'quantity' || field === 'totalAmount') ? parseFloat(val) || 0 : val;
+      renderBatchPreviewTable();
+    }
+
+    function addBatchPreviewRow() {
+      state.batchPreview.push({ vendorId: state.vendors[0]?.id || '', itemName: '', quantity: 1, unit: 'kg', totalAmount: 0 });
+      renderBatchPreviewTable();
+    }
+
+    function removeBatchRow(idx) {
+      state.batchPreview.splice(idx, 1);
+      renderBatchPreviewTable();
+    }
+
+    async function saveItemsBatch() {
+      const paymentStatus = document.getElementById('notePaymentStatus').value;
+      const validRows = state.batchPreview.filter(r => r.itemName && r.totalAmount > 0);
+      if (validRows.length === 0) return alert('Không có dòng hợp lệ để lưu!');
+
+      const newItems = validRows.map((r, i) => {
+        const vendor = state.vendors.find(v => v.id === r.vendorId);
+        return {
+          id: 'item_' + Date.now() + '_' + i,
+          date: state.selectedDate,
+          vendorId: r.vendorId,
+          vendorName: vendor ? vendor.name : '',
+          vendorAddress: vendor ? vendor.address : '',
+          vendorCccd: vendor ? vendor.cccd : '',
+          vendorPhone: vendor ? vendor.phone : '',
+          itemName: r.itemName,
+          quantity: r.quantity,
+          unit: r.unit,
+          unitPrice: calcUnitPrice(r.totalAmount, r.quantity),
+          totalAmount: r.totalAmount,
+          paymentStatus,
+          note: ''
+        };
+      });
+
+      state.items.push(...newItems);
+      saveLocal();
+      document.getElementById('aiPreviewContainer').classList.add('hidden');
+      document.getElementById('noteTextInput').value = '';
+      switchTab('market');
+      renderAll();
+
+      await callBackend('addItemsBatch', { items: newItems });
+    }
+
+    function renderLedger() {
+      const year = document.getElementById('ledgerYearSelect').value;
+      const month = document.getElementById('ledgerMonthSelect').value;
+
+      document.getElementById('formCompanyName').textContent = state.settings.companyName || '................................................';
+      document.getElementById('formTaxId').textContent = state.settings.taxId || '..........................';
+      document.getElementById('formAddress').textContent = state.settings.address || '..........................';
+      document.getElementById('formPhone').textContent = state.settings.phone || '..........................';
+      document.getElementById('formPurchasePlace').textContent = state.settings.purchasePlace || '..........................';
+      document.getElementById('formPeriodSubtitle').textContent = month === 'ALL' ? `(Năm ${year})` : `(Tháng ${month} năm ${year})`;
+
+      const filtered = state.items.filter(item => {
+        if (!item.date) return false;
+        const [y, m] = item.date.split('-');
+        if (y !== year) return false;
+        if (month !== 'ALL' && parseInt(m, 10) !== parseInt(month, 10)) return false;
+        return true;
+      }).sort((a, b) => a.date.localeCompare(b.date));
+
+      let totalSpent = 0, totalDebt = 0;
+      const tbody = document.getElementById('ledgerTableBody');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="border border-slate-300 p-6 text-center text-gray-400 italic">Không có dữ liệu thu mua trong kỳ này.</td></tr>`;
+      } else {
+        tbody.innerHTML = filtered.map(item => {
+          const v = state.vendors.find(x => x.id === item.vendorId) || {};
+          const amt = Number(item.totalAmount) || 0;
+          const up = calcUnitPrice(amt, item.quantity);
+          totalSpent += amt;
+          if (item.paymentStatus === 'NO') totalDebt += amt;
+
+          const dateVN = item.date.split('-').reverse().join('/');
+          return `
+            <tr class="hover:bg-gray-50">
+              <td class="border border-slate-300 p-2 text-center">${dateVN}</td>
+              <td class="border border-slate-300 p-2 font-medium">${v.name || item.vendorName || ''}</td>
+              <td class="border border-slate-300 p-2">${v.address || item.vendorAddress || ''}</td>
+              <td class="border border-slate-300 p-2 text-center">${v.cccd || item.vendorCccd || ''}</td>
+              <td class="border border-slate-300 p-2 text-center">${v.phone || item.vendorPhone || ''}</td>
+              <td class="border border-slate-300 p-2">${item.itemName}</td>
+              <td class="border border-slate-300 p-2 text-right">${item.quantity} ${item.unit}</td>
+              <td class="border border-slate-300 p-2 text-right">${up.toLocaleString('vi-VN')}</td>
+              <td class="border border-slate-300 p-2 text-right font-semibold">${amt.toLocaleString('vi-VN')}</td>
+              <td class="border border-slate-300 p-2">${item.note || (item.paymentStatus === 'NO' ? 'Còn nợ' : '')}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('ledgerTotalSpent').textContent = formatVND(totalSpent);
+      document.getElementById('ledgerRowCount').textContent = filtered.length;
+      document.getElementById('ledgerTotalDebt').textContent = formatVND(totalDebt);
+      document.getElementById('ledgerFooterTotal').textContent = formatVND(totalSpent);
+      document.getElementById('ledgerAmountInWords').textContent = readMoneyToVietnameseWords(totalSpent);
+    }
+
+    function readMoneyToVietnameseWords(number) {
+      number = Math.round(Number(number) || 0);
+      if (number === 0) return 'Không đồng chẵn./.';
+      const units = ['', 'nghìn', 'triệu', 'tỷ', 'nghìn tỷ', 'triệu tỷ'];
+      const digits = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
+
+      function readThreeDigits(num, full) {
+        let hundred = Math.floor(num / 100);
+        let ten = Math.floor((num % 100) / 10);
+        let one = num % 10;
+        let str = '';
+        if (hundred > 0 || full) str += digits[hundred] + ' trăm ';
+        if (ten > 1) {
+          str += digits[ten] + ' mươi ';
+          if (one === 1) str += 'mốt';
+          else if (one === 5) str += 'lăm';
+          else if (one > 0) str += digits[one];
+        } else if (ten === 1) {
+          str += 'mười ';
+          if (one === 5) str += 'lăm';
+          else if (one > 0) str += digits[one];
+        } else if (ten === 0 && one > 0) {
+          if (hundred > 0 || full) str += 'lẻ ';
+          str += digits[one];
+        }
+        return str.trim();
+      }
+
+      let groups = [];
+      let temp = number;
+      while (temp > 0) {
+        groups.push(temp % 1000);
+        temp = Math.floor(temp / 1000);
+      }
+
+      let result = '';
+      for (let i = groups.length - 1; i >= 0; i--) {
+        if (groups[i] > 0) {
+          const isFull = i < groups.length - 1;
+          result += readThreeDigits(groups[i], isFull) + ' ' + units[i] + ' ';
+        }
+      }
+      result = result.trim();
+      return result.charAt(0).toUpperCase() + result.slice(1) + ' đồng chẵn./.';
+    }
+
+    function exportExcel02TNDN() {
+      const year = document.getElementById('ledgerYearSelect').value;
+      const month = document.getElementById('ledgerMonthSelect').value;
+      const content = document.getElementById('printable02TNDN').innerHTML;
+      const html = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8"><style>table, th, td { border: 1px solid #000; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 11pt; }</style></head>
+        <body>${content}</body></html>
+      `;
+      const blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BangKe_02_TNDN_T${month}_${year}.xls`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderVendors() {
+      const q = (document.getElementById('vendorSearchInput').value || '').toLowerCase();
+      let grandDebt = 0;
+
+      const filtered = state.vendors.filter(v => 
+        v.name.toLowerCase().includes(q) || 
+        (v.address || '').toLowerCase().includes(q) || 
+        (v.cccd || '').toLowerCase().includes(q) ||
+        (v.goods || '').toLowerCase().includes(q)
+      );
+
+      const container = document.getElementById('vendorsListContainer');
+      container.innerHTML = filtered.map(v => {
+        const vItems = state.items.filter(i => i.vendorId === v.id);
+        const cumulative = vItems.reduce((s, x) => s + (Number(x.totalAmount) || 0), 0);
+        const debt = vItems.filter(x => x.paymentStatus === 'NO').reduce((s, x) => s + (Number(x.totalAmount) || 0), 0);
+        grandDebt += debt;
+
+        const isActive = v.status !== 'INACTIVE';
+        const statusBadge = isActive 
+          ? `<span class="text-[11px] font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">Đang hoạt động</span>`
+          : `<span class="text-[11px] font-semibold bg-gray-200 text-gray-600 px-2 py-0.5 rounded-full">Ngừng hoạt động</span>`;
+
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center justify-between gap-3 ${!isActive ? 'opacity-65' : ''}">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-gray-900 text-base">${v.name}</span>
+                ${statusBadge}
+                <button onclick="openVendorModal('${v.id}')" class="text-[11px] font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 px-2.5 py-0.5 rounded-full">Sửa mối</button>
+                <button onclick="openVendorHistory('${v.id}')" class="text-[11px] font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 px-2.5 py-0.5 rounded-full">Lịch sử</button>
+              </div>
+              <div class="text-xs text-gray-600 flex items-center gap-1.5">
+                <i class="fa-solid fa-location-dot text-rose-500"></i> ${v.address || 'Chưa có địa chỉ'} • ${v.goods || 'Chưa ghi mặt hàng'}
+              </div>
+              <div class="text-xs text-gray-400">
+                CCCD: ${v.cccd || 'Chưa cập nhật'} • SĐT: ${v.phone || 'Chưa cập nhật'}
+              </div>
+              <div class="text-xs text-gray-700 pt-0.5">
+                Tổng giao dịch lũy kế: <strong>${formatVND(cumulative)}</strong>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[10px] font-bold uppercase text-gray-400">ĐANG NỢ</div>
+              <div class="text-base font-extrabold ${debt > 0 ? 'text-rose-600' : 'text-emerald-600'}">${formatVND(debt)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('totalAllVendorsDebt').textContent = formatVND(grandDebt);
+    }
+
+    function openVendorModal(vendorId = null) {
+      document.getElementById('editVendorId').value = vendorId || '';
+      if (vendorId) {
+        const v = state.vendors.find(x => x.id === vendorId);
+        document.getElementById('vendorModalTitle').textContent = 'Cập nhật thông tin mối hàng';
+        document.getElementById('vNameInput').value = v.name;
+        document.getElementById('vAddressInput').value = v.address || '';
+        document.getElementById('vCccdInput').value = v.cccd || '';
+        document.getElementById('vPhoneInput').value = v.phone || '';
+        document.getElementById('vGoodsInput').value = v.goods || '';
+        document.getElementById('vStatusInput').value = v.status || 'ACTIVE';
+      } else {
+        document.getElementById('vendorModalTitle').textContent = 'Thêm mối hàng mới';
+        document.getElementById('vNameInput').value = '';
+        document.getElementById('vAddressInput').value = '';
+        document.getElementById('vCccdInput').value = '';
+        document.getElementById('vPhoneInput').value = '';
+        document.getElementById('vGoodsInput').value = '';
+        document.getElementById('vStatusInput').value = 'ACTIVE';
+      }
+      document.getElementById('vendorModal').classList.remove('hidden');
+    }
+
+    function saveVendor() {
+      const id = document.getElementById('editVendorId').value;
+      const name = document.getElementById('vNameInput').value.trim();
+      if (!name) return alert('Vui lòng nhập tên người bán / mối hàng!');
+
+      const vendorObj = {
+        id: id || ('v_' + Date.now()),
+        name,
+        address: document.getElementById('vAddressInput').value.trim(),
+        cccd: document.getElementById('vCccdInput').value.trim(),
+        phone: document.getElementById('vPhoneInput').value.trim(),
+        goods: document.getElementById('vGoodsInput').value.trim(),
+        status: document.getElementById('vStatusInput').value
+      };
+
+      if (id) {
+        const idx = state.vendors.findIndex(v => v.id === id);
+        if (idx > -1) state.vendors[idx] = vendorObj;
+      } else {
+        state.vendors.push(vendorObj);
+      }
+
+      saveLocal();
+      renderAll();
+      closeModal('vendorModal');
+      callBackend('upsertVendor', vendorObj);
+    }
+
+    function openVendorHistory(vendorId) {
+      const v = state.vendors.find(x => x.id === vendorId);
+      if (!v) return;
+      const vItems = state.items.filter(i => i.vendorId === vendorId).sort((a, b) => b.date.localeCompare(a.date));
+      const debt = vItems.filter(i => i.paymentStatus === 'NO').reduce((s, x) => s + (Number(x.totalAmount) || 0), 0);
+
+      document.getElementById('vhVendorName').textContent = v.name;
+      document.getElementById('vhVendorSub').textContent = `${v.address || ''} • ${v.goods || ''}`;
+      document.getElementById('vhCurrentDebt').textContent = formatVND(debt);
+
+      const listEl = document.getElementById('vhListContainer');
+      if (vItems.length === 0) {
+        listEl.innerHTML = `<div class="text-center text-gray-400 py-6">Chưa có giao dịch nào với mối hàng này.</div>`;
+      } else {
+        listEl.innerHTML = vItems.map(it => `
+          <div class="p-2.5 rounded-xl border border-gray-100 bg-gray-50 flex justify-between items-center">
+            <div>
+              <div class="font-semibold text-gray-800">${it.itemName} (${it.quantity} ${it.unit})</div>
+              <div class="text-xs text-gray-500">Ngày: ${it.date.split('-').reverse().join('/')} • ${it.paymentStatus === 'NO' ? '<span class="text-rose-600 font-bold">Đang nợ</span>' : 'Đã trả (' + it.paymentStatus + ')'}</div>
+            </div>
+            <div class="font-bold text-gray-900">${formatVND(it.totalAmount)}</div>
+          </div>
+        `).join('');
+      }
+
+      const payBtn = document.getElementById('vhPayAllDebtBtn');
+      if (debt > 0) {
+        payBtn.classList.remove('hidden');
+        payBtn.onclick = () => settleVendorDebt(vendorId);
+      } else {
+        payBtn.classList.add('hidden');
+      }
+
+      document.getElementById('vendorHistoryModal').classList.remove('hidden');
+    }
+
+    function settleVendorDebt(vendorId) {
+      if (!confirm('Xác nhận đã thanh toán toàn bộ công nợ cho mối hàng này?')) return;
+      state.items.forEach(it => {
+        if (it.vendorId === vendorId && it.paymentStatus === 'NO') {
+          it.paymentStatus = 'TM';
+        }
+      });
+      saveLocal();
+      renderAll();
+      closeModal('vendorHistoryModal');
+      callBackend('settleDebt', { vendorId });
+    }
+
+    function setSyncBadge(type, text) {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncStatus');
+      label.textContent = text;
+      dot.className = 'w-2 h-2 rounded-full inline-block ' + (
+        type === 'ok' ? 'bg-emerald-400' :
+        type === 'loading' ? 'bg-amber-300 animate-ping' :
+        type === 'error' ? 'bg-rose-400' : 'bg-gray-300'
+      );
+    }
+
+    async function callBackend(action, payload = {}) {
+      if (!state.scriptUrl) return null;
+      try {
+        const response = await fetch(state.scriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, payload })
+        });
+        return await response.json();
+      } catch (err) {
+        console.error('Backend error:', err);
+        setSyncBadge('error', 'Lỗi kết nối Apps Script');
+        return null;
+      }
+    }
+
+    async function syncWithBackend() {
+      setSyncBadge('loading', 'Đang đồng bộ dữ liệu Sheet...');
+      const res = await callBackend('getAllData');
+      if (res && res.status === 'success') {
+        if (res.vendors && res.vendors.length) state.vendors = res.vendors;
+        if (res.items) state.items = res.items;
+        if (res.settings && res.settings.companyName !== undefined) {
+          state.settings = { ...state.settings, ...res.settings };
+          loadSettingsToUI();
+        }
+        if (!res.vendors || res.vendors.length === 0) {
+          state.vendors.forEach(v => callBackend('upsertVendor', v));
+        }
+        saveLocal();
+        renderAll();
+        setSyncBadge('ok', 'Đã đồng bộ Google Sheets');
+      } else {
+        setSyncBadge('error', 'Cần bật quyền "Anyone" trong Apps Script');
+      }
+    }
+  </script>
+</body>
+</html>
